@@ -17,15 +17,21 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // 1 admin (documented in README) + a few regular users
+        // 1 admin + 1 documented regular user + a few random regular users
         $admin = User::factory()->admin()->create([
             'name' => 'Admin User',
             'email' => 'admin@example.com',
             'password' => 'password', // cast 'hashed' on the model hashes this
         ]);
 
-        $users = User::factory()->count(4)->create(); // regular users (role defaults to user)
-        $allUsers = $users->prepend($admin);
+        $demoUser = User::factory()->create([
+            'name' => 'Demo User',
+            'email' => 'user@example.com',
+            'password' => 'password',
+        ]);
+
+        $users = User::factory()->count(3)->create(); // random regular users
+        $allUsers = $users->prepend($demoUser)->prepend($admin);
 
         // 10 rooms (all active so seeded reservations are valid)
         $rooms = Room::factory()->count(10)->active()->create();

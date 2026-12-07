@@ -24,7 +24,28 @@ class RoomTest extends TestCase
             'location' => 'Building A',
         ]);
 
-        $response->assertStatus(403);
+        $response->assertStatus(403)->assertJson(['message' => 'Forbidden.']);
+    }
+
+    public function test_normal_user_cannot_update_or_delete_room(): void
+    {
+        $user = User::factory()->create(); // regular user
+        Sanctum::actingAs($user, ['reservations:read', 'reservations:write']);
+
+        $room = Room::factory()->active()->create();
+
+        $this->putJson("/api/rooms/{$room->id}", ['name' => 'Hacked room'])
+            ->assertStatus(403)
+            ->assertJson(['message' => 'Forbidden.']);
+
+        $this->deleteJson("/api/rooms/{$room->id}")
+            ->assertStatus(403)
+            ->assertJson(['message' => 'Forbidden.']);
+
+        $this->assertDatabaseHas('rooms', [
+            'id' => $room->id,
+            'name' => $room->name,
+        ]);
     }
 
     public function test_admin_can_create_update_and_delete_room(): void

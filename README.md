@@ -48,12 +48,14 @@ http://127.0.0.1:8000
 
 Features:
 - login / register / logout
-- rooms list, filters, create, edit, delete (admin)
-- reservations list, filters, create, edit, delete
+- rooms list and filters for everyone; create, edit, delete only for admins (separate admin panel)
+- reservations list and filters (users see their own, admins see all), create, edit, delete
 - room availability checker
 - JSON error messages from the API
 
-Demo login: `admin@example.com` / `password`.
+Role separation: a regular user never sees the room form or the room Edit/Delete buttons. The API also rejects those calls with `403`, so hiding the UI is only the first layer.
+
+Demo logins: `admin@example.com` / `password` (admin) and `user@example.com` / `password` (regular user).
 
 The pages are static files (`public/app.html`, `public/app.css`, `public/app.js`), so there is no npm/build step. The API remains back-end-only; this is just a test/demo client.
 
@@ -62,7 +64,7 @@ The pages are static files (`public/app.html`, `public/app.css`, `public/app.js`
 | Role  | Email               | Password |
 |-------|---------------------|----------|
 | Admin | admin@example.com   | password |
-| User  | (4 seeded users)    | password |
+| User  | user@example.com    | password |
 
 > The seeder creates 1 admin, 4 regular users, 10 active rooms, and 30 non-overlapping reservations.
 

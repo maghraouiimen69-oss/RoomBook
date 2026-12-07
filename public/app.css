@@ -324,6 +324,18 @@ tbody tr:last-child td {
     font-size: 12px;
 }
 
+.admin-panel {
+    border: 2px solid #c7d2fe;
+    background: linear-gradient(180deg, #f5f7ff 0, #ffffff 160px);
+}
+
+.admin-badge {
+    margin-left: 6px;
+    background: #e0e7ff;
+    color: #3538cd;
+    vertical-align: middle;
+}
+
 @media (max-width: 800px) {
     .grid.two,
     .grid.three {

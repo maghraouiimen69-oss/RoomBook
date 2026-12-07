@@ -19,6 +19,10 @@ const state = {
 
 const $ = (id) => document.getElementById(id);
 
+function isAdmin() {
+    return state.me?.role === 'admin';
+}
+
 function escapeHtml(value) {
     return String(value ?? '').replace(/[&<>'"]/g, (char) => ({
         '&': '&amp;',
@@ -116,6 +120,28 @@ function updateAuthUI() {
     $('logoutBtn').hidden = !loggedIn;
     $('authSection').hidden = loggedIn;
     $('dashboard').hidden = !loggedIn;
+
+    applyRoleUI();
+}
+
+/**
+ * Hide every admin-only control for regular users.
+ * The API enforces this too, this is just the UI separation.
+ */
+function applyRoleUI() {
+    const admin = isAdmin();
+
+    $('adminRoomPanel').hidden = !admin;
+    $('roomsActionHeader').hidden = !admin;
+    $('reservationsUserHeader').hidden = !admin;
+
+    $('roomsScopeNote').textContent = admin
+        ? 'Admin mode: you can add, edit and delete rooms.'
+        : 'Read-only: only an administrator can add, edit or delete rooms.';
+
+    $('reservationsScopeNote').textContent = admin
+        ? 'Admin mode: showing reservations of every user.'
+        : 'Showing only your own reservations.';
 }
 
 function saveSession(data) {
@@ -184,18 +210,29 @@ function roomFiltersQuery() {
 async function loadRooms() {
     const data = await api('GET', `/rooms${roomFiltersQuery()}`);
     const rooms = collection(data);
+    const admin = isAdmin();
+    const columnCount = admin ? 7 : 6;
 
     $('roomsCount').textContent = `${data.meta?.total ?? rooms.length} room(s)`;
     renderPagination('roomsPagination', data.meta);
 
     if (!rooms.length) {
-        $('roomsTableBody').innerHTML = '<tr><td colspan="7" class="muted">No rooms found.</td></tr>';
+        $('roomsTableBody').innerHTML = `<tr><td colspan="${columnCount}" class="muted">No rooms found.</td></tr>`;
         return;
     }
 
     $('roomsTableBody').innerHTML = rooms.map((room) => {
         const equipment = Array.isArray(room.equipment)
             ? room.equipment.join(', ')
+            : '';
+
+        const actions = admin
+            ? `<td>
+                    <div class="action-buttons">
+                        <button type="button" class="btn" data-room-edit="${room.id}">Edit</button>
+                        <button type="button" class="btn danger" data-room-delete="${room.id}">Delete</button>
+                    </div>
+                </td>`
             : '';
 
         return `
@@ -206,12 +243,7 @@ async function loadRooms() {
                 <td>${escapeHtml(room.location)}</td>
                 <td>${escapeHtml(equipment) || '<span class="muted">—</span>'}</td>
                 <td><span class="badge ${room.is_active ? 'active' : 'inactive'}">${room.is_active ? 'active' : 'inactive'}</span></td>
-                <td>
-                    <div class="action-buttons">
-                        <button type="button" class="btn" data-room-edit="${room.id}">Edit</button>
-                        <button type="button" class="btn danger" data-room-delete="${room.id}">Delete</button>
-                    </div>
-                </td>
+                ${actions}
             </tr>`;
     }).join('');
 }
@@ -257,6 +289,11 @@ function findRoom(id) {
 }
 
 async function deleteRoom(id) {
+    if (!isAdmin()) {
+        showStatus('Only administrators can delete rooms.', 'error');
+        return;
+    }
+
     if (!confirm(`Delete room #${id}? This is a soft delete.`)) return;
 
     try {
@@ -291,12 +328,14 @@ function reservationFiltersQuery() {
 async function loadReservations() {
     const data = await api('GET', `/reservations${reservationFiltersQuery()}`);
     const reservations = collection(data);
+    const admin = isAdmin();
+    const columnCount = admin ? 8 : 7;
 
     $('reservationsCount').textContent = `${data.meta?.total ?? reservations.length} reservation(s)`;
     renderPagination('reservationsPagination', data.meta);
 
     if (!reservations.length) {
-        $('reservationsTableBody').innerHTML = '<tr><td colspan="8" class="muted">No reservations found.</td></tr>';
+        $('reservationsTableBody').innerHTML = `<tr><td colspan="${columnCount}" class="muted">No reservations found.</td></tr>`;
         return;
     }
 
@@ -304,7 +343,7 @@ async function loadReservations() {
         <tr>
             <td>${reservation.id}</td>
             <td>${escapeHtml(reservation.room?.name ?? `Room #${reservation.room_id}`)}</td>
-            <td>${escapeHtml(reservation.user?.name ?? `User #${reservation.user_id}`)}</td>
+            ${admin ? `<td>${escapeHtml(reservation.user?.name ?? `User #${reservation.user_id}`)}</td>` : ''}
             <td>${escapeHtml(reservation.start_at)}</td>
             <td>${escapeHtml(reservation.end_at)}</td>
             <td>${escapeHtml(reservation.purpose)}</td>
@@ -408,6 +447,11 @@ $('clearRoomFilters').addEventListener('click', async () => {
 $('roomForm').addEventListener('submit', async (event) => {
     event.preventDefault();
 
+    if (!isAdmin()) {
+        showStatus('Only administrators can add or edit rooms.', 'error');
+        return;
+    }
+
     const id = $('roomId').value;
     const payload = {
         name: $('roomName').value,
@@ -439,6 +483,11 @@ $('clearRoomForm').addEventListener('click', () => setRoomForm());
 $('roomsTableBody').addEventListener('click', async (event) => {
     const editButton = event.target.closest('[data-room-edit]');
     const deleteButton = event.target.closest('[data-room-delete]');
+
+    if ((editButton || deleteButton) && !isAdmin()) {
+        showStatus('Only administrators can manage rooms.', 'error');
+        return;
+    }
 
     if (editButton) {
         const room = findRoom(editButton.dataset.roomEdit);

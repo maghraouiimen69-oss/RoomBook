@@ -118,10 +118,12 @@ class ReservationTest extends TestCase
         Sanctum::actingAs($other, ['reservations:read', 'reservations:write']);
 
         $this->putJson("/api/reservations/{$reservation->id}", ['purpose' => 'Hijack'])
-            ->assertStatus(403);
+            ->assertStatus(403)
+            ->assertJson(['message' => 'Forbidden.']);
 
         $this->deleteJson("/api/reservations/{$reservation->id}")
-            ->assertStatus(403);
+            ->assertStatus(403)
+            ->assertJson(['message' => 'Forbidden.']);
 
         $this->assertDatabaseHas('reservations', ['id' => $reservation->id, 'user_id' => $owner->id]);
     }

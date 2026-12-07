@@ -1,6 +1,5 @@
 <?php
 
-use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
@@ -10,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\Http\Middleware\CheckAbilities;
 use Laravel\Sanctum\Http\Middleware\CheckForAnyAbility;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -40,10 +40,12 @@ return Application::configure(basePath: dirname(__DIR__))
             }
         });
 
-        // 403 - forbidden (policy/gate/ability denied)
-        $exceptions->render(function (AuthorizationException $e, Request $request) {
+        // 403 - forbidden (policy/gate/ability denied).
+        // Laravel converts AuthorizationException to AccessDeniedHttpException
+        // before render callbacks run, so we must catch the prepared exception.
+        $exceptions->render(function (AccessDeniedHttpException $e, Request $request) {
             if ($request->is('api/*')) {
-                return response()->json(['message' => $e->getMessage() ?: 'Forbidden.'], 403);
+                return response()->json(['message' => 'Forbidden.'], 403);
             }
         });
 

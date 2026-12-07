@@ -24,7 +24,7 @@
     <section id="authSection" class="card">
         <div class="section-heading">
             <h2>Login / Register</h2>
-            <p>Use the admin demo account to manage rooms. Regular users can manage reservations.</p>
+            <p>Admins manage rooms and see all reservations. Regular users browse rooms read-only and manage their own reservations.</p>
         </div>
 
         <div class="grid two">
@@ -66,6 +66,7 @@
             <div class="section-heading">
                 <h2>Rooms</h2>
                 <p><span id="roomsCount" class="muted">0 room(s)</span> · <span id="roomsPagination" class="muted"></span></p>
+                <p id="roomsScopeNote" class="muted"></p>
             </div>
 
             <form id="roomFilterForm" class="filter-bar">
@@ -93,14 +94,21 @@
                         <th>Location</th>
                         <th>Equipment</th>
                         <th>Active</th>
-                        <th>Actions</th>
+                        <th id="roomsActionHeader">Actions</th>
                     </tr>
                     </thead>
                     <tbody id="roomsTableBody"></tbody>
                 </table>
             </div>
+        </section>
 
-            <form id="roomForm" class="panel mt">
+        <section id="adminRoomPanel" class="card admin-panel" hidden>
+            <div class="section-heading">
+                <h2>Admin · Room management <span class="badge admin-badge">ADMIN</span></h2>
+                <p>Only administrators see this panel. Regular users cannot add, edit or delete rooms.</p>
+            </div>
+
+            <form id="roomForm" class="panel">
                 <h3 id="roomFormTitle">Create room</h3>
                 <input type="hidden" id="roomId">
                 <div class="grid three">
@@ -133,6 +141,7 @@
             <div class="section-heading">
                 <h2>Reservations</h2>
                 <p><span id="reservationsCount" class="muted">0 reservation(s)</span> · <span id="reservationsPagination" class="muted"></span></p>
+                <p id="reservationsScopeNote" class="muted"></p>
             </div>
 
             <form id="reservationFilterForm" class="filter-bar">
@@ -161,7 +170,7 @@
                     <tr>
                         <th>ID</th>
                         <th>Room</th>
-                        <th>User</th>
+                        <th id="reservationsUserHeader">User</th>
                         <th>Start</th>
                         <th>End</th>
                         <th>Purpose</th>
