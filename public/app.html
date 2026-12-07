@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>RoomBook App</title>
+    <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<header class="topbar">
+    <div>
+        <h1>RoomBook</h1>
+        <p class="subtitle">Browser demo UI for the Laravel REST API</p>
+    </div>
+    <div class="topbar-actions">
+        <span id="authState" class="pill">Not logged in</span>
+        <button id="logoutBtn" class="btn danger" hidden>Logout</button>
+    </div>
+</header>
+
+<main>
+    <div id="statusBox" class="status success" hidden></div>
+
+    <section id="authSection" class="card">
+        <div class="section-heading">
+            <h2>Login / Register</h2>
+            <p>Use the admin demo account to manage rooms. Regular users can manage reservations.</p>
+        </div>
+
+        <div class="grid two">
+            <form id="loginForm" class="panel">
+                <h3>Login</h3>
+                <label>Email
+                    <input type="email" name="email" id="loginEmail" value="admin@example.com" required>
+                </label>
+                <label>Password
+                    <input type="password" name="password" id="loginPassword" value="password" required>
+                </label>
+                <div class="row">
+                    <button type="submit" class="btn primary">Login</button>
+                    <button type="button" id="fillAdmin" class="btn ghost">Use admin demo</button>
+                </div>
+            </form>
+
+            <form id="registerForm" class="panel">
+                <h3>Register</h3>
+                <label>Name
+                    <input type="text" name="name" id="registerName" required>
+                </label>
+                <label>Email
+                    <input type="email" name="email" id="registerEmail" required>
+                </label>
+                <label>Password
+                    <input type="password" name="password" id="registerPassword" minlength="8" required>
+                </label>
+                <label>Confirm password
+                    <input type="password" name="password_confirmation" id="registerPasswordConfirmation" minlength="8" required>
+                </label>
+                <button type="submit" class="btn primary">Register</button>
+            </form>
+        </div>
+    </section>
+
+    <div id="dashboard" hidden>
+        <section class="card">
+            <div class="section-heading">
+                <h2>Rooms</h2>
+                <p><span id="roomsCount" class="muted">0 room(s)</span> · <span id="roomsPagination" class="muted"></span></p>
+            </div>
+
+            <form id="roomFilterForm" class="filter-bar">
+                <input type="text" name="search" id="roomSearch" placeholder="Search name/location">
+                <input type="text" name="location" id="roomLocation" placeholder="Location">
+                <input type="number" name="min_capacity" id="roomMinCapacity" placeholder="Min capacity" min="1">
+                <input type="datetime-local" name="available_from" id="roomAvailableFrom" aria-label="Available from">
+                <input type="datetime-local" name="available_to" id="roomAvailableTo" aria-label="Available to">
+                <select name="per_page" id="roomPerPage">
+                    <option value="15">15 / page</option>
+                    <option value="25">25 / page</option>
+                    <option value="50">50 / page</option>
+                </select>
+                <button type="submit" class="btn">Filter</button>
+                <button type="button" id="clearRoomFilters" class="btn ghost">Clear</button>
+            </form>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Name</th>
+                        <th>Capacity</th>
+                        <th>Location</th>
+                        <th>Equipment</th>
+                        <th>Active</th>
+                        <th>Actions</th>
+                    </tr>
+                    </thead>
+                    <tbody id="roomsTableBody"></tbody>
+                </table>
+            </div>
+
+            <form id="roomForm" class="panel mt">
+                <h3 id="roomFormTitle">Create room</h3>
+                <input type="hidden" id="roomId">
+                <div class="grid three">
+                    <label>Name
+                        <input type="text" id="roomName" required>
+                    </label>
+                    <label>Capacity
+                        <input type="number" id="roomCapacity" min="1" required>
+                    </label>
+                    <label>Location
+                        <input type="text" id="roomLocationForm" required>
+                    </label>
+                </div>
+                <label>Equipment (comma separated)
+                    <input type="text" id="roomEquipment" placeholder="projector, whiteboard, speakers">
+                </label>
+                <label class="checkbox">
+                    <input type="checkbox" id="roomIsActive" checked>
+                    Active room
+                </label>
+                <div class="row">
+                    <button type="submit" class="btn primary" id="roomSubmitBtn">Create room</button>
+                    <button type="button" id="clearRoomForm" class="btn ghost">Clear form</button>
+                    <span class="muted admin-note">Create/update/delete requires admin.</span>
+                </div>
+            </form>
+        </section>
+
+        <section class="card">
+            <div class="section-heading">
+                <h2>Reservations</h2>
+                <p><span id="reservationsCount" class="muted">0 reservation(s)</span> · <span id="reservationsPagination" class="muted"></span></p>
+            </div>
+
+            <form id="reservationFilterForm" class="filter-bar">
+                <input type="date" name="date" id="reservationDate" aria-label="Date">
+                <select name="room_id" id="reservationFilterRoomId">
+                    <option value="">All rooms</option>
+                </select>
+                <select name="status" id="reservationStatusFilter">
+                    <option value="">All statuses</option>
+                    <option value="pending">pending</option>
+                    <option value="confirmed">confirmed</option>
+                    <option value="cancelled">cancelled</option>
+                </select>
+                <select name="per_page" id="reservationPerPage">
+                    <option value="15">15 / page</option>
+                    <option value="25">25 / page</option>
+                    <option value="50">50 / page</option>
+                </select>
+                <button type="submit" class="btn">Filter</button>
+                <button type="button" id="clearReservationFilters" class="btn ghost">Clear</button>
+            </form>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Room</th>
+                        <th>User</th>
+                        <th>Start</th>
+                        <th>End</th>
+                        <th>Purpose</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                    </thead>
+                    <tbody id="reservationsTableBody"></tbody>
+                </table>
+            </div>
+
+            <form id="reservationForm" class="panel mt">
+                <h3 id="reservationFormTitle">Create reservation</h3>
+                <input type="hidden" id="reservationId">
+                <div class="grid two">
+                    <label>Room
+                        <select id="reservationRoomId" required>
+                            <option value="">Select room</option>
+                        </select>
+                    </label>
+                    <label>Status
+                        <select id="reservationStatus">
+                            <option value="pending">pending</option>
+                            <option value="confirmed">confirmed</option>
+                            <option value="cancelled">cancelled</option>
+                        </select>
+                    </label>
+                </div>
+                <div class="grid two">
+                    <label>Start at
+                        <input type="datetime-local" id="reservationStartAt" required>
+                    </label>
+                    <label>End at
+                        <input type="datetime-local" id="reservationEndAt" required>
+                    </label>
+                </div>
+                <label>Purpose
+                    <input type="text" id="reservationPurpose" maxlength="255" required>
+                </label>
+                <div class="row">
+                    <button type="submit" class="btn primary" id="reservationSubmitBtn">Create reservation</button>
+                    <button type="button" id="clearReservationForm" class="btn ghost">Clear form</button>
+                    <span class="muted">Your user ID comes from the token, not the form.</span>
+                </div>
+            </form>
+        </section>
+
+        <section class="card">
+            <div class="section-heading">
+                <h2>Availability</h2>
+                <p>Free slots for a room on a chosen date, between 08:00 and 18:00.</p>
+            </div>
+            <form id="availabilityForm" class="filter-bar">
+                <select id="availabilityRoomId" required>
+                    <option value="">Select room</option>
+                </select>
+                <input type="date" id="availabilityDate" required>
+                <button type="submit" class="btn primary">Check availability</button>
+            </form>
+            <pre id="availabilityOutput" class="json-output">Choose a room and date, then click “Check availability”.</pre>
+        </section>
+    </div>
+</main>
+
+<script src="/app.js"></script>
+</body>
+</html>

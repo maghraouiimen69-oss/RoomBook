@@ -98,6 +98,17 @@
           }
         },
         {
+          "name": "Room availability",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": { "raw": "{{base_url}}/api/rooms/1/availability?date=2026-12-10", "host": ["{{base_url}}"], "path": ["api","rooms","1","availability"], "query": [{"key":"date","value":"2026-12-10"}] }
+          }
+        },
+        {
           "name": "Create room (admin)",
           "request": {
             "method": "POST",

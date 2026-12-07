@@ -2,6 +2,5 @@
 
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+// The demo browser UI lives in public/app.html; send visitors there.
+Route::get('/', fn () => redirect('/app.html'));

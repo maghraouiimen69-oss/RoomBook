@@ -1,6 +1,6 @@
 # RoomBook API
 
-A back-end-only REST API to manage room reservations (classrooms, meeting rooms, labs) for a university or coworking space. Built with **Laravel 13** and **Laravel Sanctum** (token authentication). No front-end ó test with Postman or automated tests.
+A back-end-only REST API to manage room reservations (classrooms, meeting rooms, labs) for a university or coworking space. Built with **Laravel 13** and **Laravel Sanctum** (token authentication). No front-end ‚Äî test with Postman or automated tests.
 
 ## Requirements
 
@@ -36,6 +36,27 @@ php artisan serve
 
 The API is available at `http://127.0.0.1:8000/api`.
 
+## Browser demo UI
+
+The project includes a small browser UI for demonstration/defence. It uses the same API, so you can log in and do CRUD from the browser instead of only reading JSON.
+
+```text
+http://127.0.0.1:8000
+```
+
+(`/` redirects to `/app.html`.)
+
+Features:
+- login / register / logout
+- rooms list, filters, create, edit, delete (admin)
+- reservations list, filters, create, edit, delete
+- room availability checker
+- JSON error messages from the API
+
+Demo login: `admin@example.com` / `password`.
+
+The pages are static files (`public/app.html`, `public/app.css`, `public/app.js`), so there is no npm/build step. The API remains back-end-only; this is just a test/demo client.
+
 ## Test accounts (seeded)
 
 | Role  | Email               | Password |
@@ -68,6 +89,7 @@ Token abilities by role (issued at login/register):
 | GET | `/api/me` | token | Current user |
 | GET | `/api/rooms` | token | List rooms (paginated, filterable) |
 | GET | `/api/rooms/{room}` | token | Show a room |
+| GET | `/api/rooms/{room}/availability?date=YYYY-MM-DD` | token | Free slots for a day (bonus) |
 | POST | `/api/rooms` | admin (`rooms:manage`) | Create room |
 | PUT/PATCH | `/api/rooms/{room}` | admin (`rooms:manage`) | Update room |
 | DELETE | `/api/rooms/{room}` | admin (`rooms:manage`) | Delete room (409 if future reservations) |
@@ -168,13 +190,13 @@ Two time ranges overlap iff each starts before the other ends. For a new reserva
 ```
 existing.start_at < new.end_at  AND  existing.end_at > new.start_at
 ```
-- Strict `<` / `>` means **back-to-back is allowed** (one ends exactly when the next starts) ó there is no shared minute.
+- Strict `<` / `>` means **back-to-back is allowed** (one ends exactly when the next starts) ‚Äî there is no shared minute.
 - We also filter `status != cancelled` because cancelled reservations free the room.
-- On **update** we exclude the current reservation (`whereKeyNot($ignoreId)`) so a reservation doesnít conflict with itself.
+- On **update** we exclude the current reservation (`whereKeyNot($ignoreId)`) so a reservation doesn‚Äôt conflict with itself.
 - The check is scoped to the same `room_id` and backed by an index on `(room_id, start_at, end_at)` for speed. Implemented as `Reservation::scopeOverlapping()` and reused by the `Room::scopeAvailableBetween()` filter.
 
 ### Policy vs Gate (and why each is used here)
-- A **Policy** (`ReservationPolicy`) is a class that organizes authorization around a **model** (Reservation): `viewAny/view/create/update/delete` receive the user and the specific reservation, so it answers ìcan *this* user act on *this* reservation?î. Used to enforce owner-or-admin rules.
+- A **Policy** (`ReservationPolicy`) is a class that organizes authorization around a **model** (Reservation): `viewAny/view/create/update/delete` receive the user and the specific reservation, so it answers ‚Äúcan *this* user act on *this* reservation?‚Äù. Used to enforce owner-or-admin rules.
 - A **Gate** (`manage-rooms`) is a simple closure ability not tied to a single model instance. Used for the admin-only room administration (`can:manage-rooms` / ability `rooms:manage`), a clear yes/no capability.
 Both are used: Policy for per-reservation ownership, Gate for the admin room capability.
 
