@@ -1,58 +1,182 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# RoomBook API
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A back-end-only REST API to manage room reservations (classrooms, meeting rooms, labs) for a university or coworking space. Built with **Laravel 13** and **Laravel Sanctum** (token authentication). No front-end — test with Postman or automated tests.
 
-## About Laravel
+## Requirements
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- PHP 8.3+ (this project was built on PHP 8.5)
+- Composer
+- MySQL (or SQLite for quick local dev)
+- Git
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
-
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Installation
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+git clone https://github.com/maghraouiimen69-oss/RoomBook.git
+cd RoomBook
+composer install
+cp .env.example .env
+php artisan key:generate
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Configure your database in `.env` (for MySQL set `DB_CONNECTION=mysql` and the `DB_*` values). For a quick local run you can use SQLite:
 
-## Contributing
+```bash
+# create the SQLite file (PowerShell)
+New-Item -ItemType File -Force database/database.sqlite
+# in .env set: DB_CONNECTION=sqlite  (and comment/remove DB_HOST/DB_DATABASE/...)
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Then migrate and seed:
 
-## Code of Conduct
+```bash
+php artisan migrate --seed
+php artisan serve
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+The API is available at `http://127.0.0.1:8000/api`.
 
-## Security Vulnerabilities
+## Test accounts (seeded)
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+| Role  | Email               | Password |
+|-------|---------------------|----------|
+| Admin | admin@example.com   | password |
+| User  | (4 seeded users)    | password |
 
-## License
+> The seeder creates 1 admin, 4 regular users, 10 active rooms, and 30 non-overlapping reservations.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## Authentication (Sanctum personal access tokens)
+
+1. `POST /api/login` (or `/api/register`) to receive a plain-text `token`.
+2. Send it on every protected request:
+   - Header: `Authorization: Bearer <token>`
+   - Header: `Accept: application/json`
+
+Token abilities by role (issued at login/register):
+- **user**: `reservations:read`, `reservations:write`
+- **admin**: `reservations:read`, `reservations:write`, `rooms:manage`
+
+`POST /api/logout` revokes **only the current token**.
+
+## Endpoints
+
+| Method | Endpoint | Auth | Description |
+|--------|----------|------|-------------|
+| POST | `/api/register` | public | Register (role forced to `user`) |
+| POST | `/api/login` | public (throttled 5/min) | Login, returns token + user |
+| POST | `/api/logout` | token | Revoke current token |
+| GET | `/api/me` | token | Current user |
+| GET | `/api/rooms` | token | List rooms (paginated, filterable) |
+| GET | `/api/rooms/{room}` | token | Show a room |
+| POST | `/api/rooms` | admin (`rooms:manage`) | Create room |
+| PUT/PATCH | `/api/rooms/{room}` | admin (`rooms:manage`) | Update room |
+| DELETE | `/api/rooms/{room}` | admin (`rooms:manage`) | Delete room (409 if future reservations) |
+| GET | `/api/reservations` | token | List reservations (user=own, admin=all) |
+| GET | `/api/reservations/{reservation}` | token | Show (owner or admin) |
+| POST | `/api/reservations` | token | Create (user_id from token) |
+| PUT/PATCH | `/api/reservations/{reservation}` | token | Update (owner or admin) |
+| DELETE | `/api/reservations/{reservation}` | token | Delete (owner or admin) |
+
+### Filters & pagination
+
+- Pagination: `?per_page=` (default 15, max 50). Responses use Laravel's resource pagination (`data`, `links`, `meta`).
+- Rooms: `?search=` (name/location), `?min_capacity=`, `?location=`, `?available_from=YYYY-MM-DD HH:MM:SS&available_to=...`
+- Reservations: `?date=YYYY-MM-DD`, `?room_id=`, `?status=pending|confirmed|cancelled`
+
+## Example request/response
+
+**Login**
+```http
+POST /api/login
+Accept: application/json
+Content-Type: application/json
+
+{ "email": "admin@example.com", "password": "password" }
+```
+```json
+{
+  "message": "Logged in successfully.",
+  "user": { "id": 1, "name": "Admin User", "email": "admin@example.com", "role": "admin", "created_at": "..." },
+  "token": "1|plainTextToken..."
+}
+```
+
+**Create a reservation**
+```http
+POST /api/reservations
+Authorization: Bearer <token>
+Accept: application/json
+Content-Type: application/json
+
+{
+  "room_id": 1,
+  "start_at": "2026-12-10 10:00:00",
+  "end_at": "2026-12-10 12:00:00",
+  "purpose": "Team meeting"
+}
+```
+```json
+{
+  "data": {
+    "id": 31,
+    "room_id": 1,
+    "user_id": 1,
+    "start_at": "2026-12-10T10:00:00.000000Z",
+    "end_at": "2026-12-10T12:00:00.000000Z",
+    "purpose": "Team meeting",
+    "status": "pending",
+    "room": { "...": "..." },
+    "user": { "...": "..." }
+  }
+}
+```
+
+**Validation / error shape (JSON)**
+```json
+{ "message": "The end time must be after the start time.", "errors": { "end_at": ["..."] } }
+```
+Errors use consistent JSON: 401 unauthenticated, 403 forbidden, 404 not found, 409 conflict, 422 validation.
+
+## Running tests
+
+```bash
+php artisan test
+```
+
+Tests use an in-memory SQLite database (`phpunit.xml`) and `RefreshDatabase`.
+
+## Postman
+
+Import `postman/RoomBook.postman_collection.json`. Set collection variables:
+- `base_url` = `http://127.0.0.1:8000`
+- `token` = (auto-filled by the Login request test script)
+
+The collection includes auth, rooms (CRUD + filters) and reservations (CRUD, overlap, forbidden cases).
+
+## Concepts to know (defense)
+
+### How the overlap query works (and why)
+Two time ranges overlap iff each starts before the other ends. For a new reservation `[start, end)` against an existing one:
+```
+existing.start_at < new.end_at  AND  existing.end_at > new.start_at
+```
+- Strict `<` / `>` means **back-to-back is allowed** (one ends exactly when the next starts) — there is no shared minute.
+- We also filter `status != cancelled` because cancelled reservations free the room.
+- On **update** we exclude the current reservation (`whereKeyNot($ignoreId)`) so a reservation doesn’t conflict with itself.
+- The check is scoped to the same `room_id` and backed by an index on `(room_id, start_at, end_at)` for speed. Implemented as `Reservation::scopeOverlapping()` and reused by the `Room::scopeAvailableBetween()` filter.
+
+### Policy vs Gate (and why each is used here)
+- A **Policy** (`ReservationPolicy`) is a class that organizes authorization around a **model** (Reservation): `viewAny/view/create/update/delete` receive the user and the specific reservation, so it answers “can *this* user act on *this* reservation?”. Used to enforce owner-or-admin rules.
+- A **Gate** (`manage-rooms`) is a simple closure ability not tied to a single model instance. Used for the admin-only room administration (`can:manage-rooms` / ability `rooms:manage`), a clear yes/no capability.
+Both are used: Policy for per-reservation ownership, Gate for the admin room capability.
+
+### Sanctum tokens and abilities
+- `createToken('api-token', $abilities)` issues a **personal access token**; the API returns the plain-text token once, while only a SHA-256 hash is stored in `personal_access_tokens`.
+- The client sends `Authorization: Bearer <token>`. `auth:sanctum` authenticates the user from it.
+- **Abilities** are scopes on the token: user gets `reservations:read, reservations:write`; admin also gets `rooms:manage`. Routes check them with `ability:` / `abilities:` middleware and gates (`tokenCan()` is the programmatic equivalent).
+- **Revocation:** logout calls `$request->user()->currentAccessToken()->delete()` which removes only the current token (other devices/sessions keep theirs).
+
+### Why Form Requests, API Resources and a Service/scope keep controllers thin
+- **Form Requests** hold validation (and authorization) rules per action, so controllers never manually validate and invalid input is rejected consistently (422) before controller logic runs.
+- **API Resources** shape the JSON output (and hide/internalize fields) in one place, using `whenLoaded()` to include relations only when eager-loaded (no N+1, stable contract).
+- A **Service/scope** (`ReservationService` + `scopeOverlapping`) holds business rules (overlap, inactive room) in one reusable, testable place, so controllers only orchestrate: authorize -> validate -> call service -> persist -> return resource.
