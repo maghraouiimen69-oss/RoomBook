@@ -153,6 +153,14 @@ Import `postman/RoomBook.postman_collection.json`. Set collection variables:
 
 The collection includes auth, rooms (CRUD + filters) and reservations (CRUD, overlap, forbidden cases).
 
+## Bonus features implemented
+
+- **Login rate limiting:** POST /api/login is throttled (	hrottle:5,1).
+- **Token expiration:** config/sanctum.php reads SANCTUM_EXPIRATION (default 120 minutes). Set in .env / .env.example.
+- **Soft deletes:** ooms and eservations use SoftDeletes (deleted_at), so deleted records are kept for history/auditing.
+- **Reservation confirmation email (queued):** on reservation creation a ReservationConfirmed mailable (implements ShouldQueue) is queued to the user. With QUEUE_CONNECTION=database run php artisan queue:work.
+- **Availability endpoint:** GET /api/rooms/{room}/availability?date=YYYY-MM-DD returns free slots for that day (working hours 08:00-18:00), excluding non-cancelled reservations.
+
 ## Concepts to know (defense)
 
 ### How the overlap query works (and why)
@@ -180,3 +188,4 @@ Both are used: Policy for per-reservation ownership, Gate for the admin room cap
 - **Form Requests** hold validation (and authorization) rules per action, so controllers never manually validate and invalid input is rejected consistently (422) before controller logic runs.
 - **API Resources** shape the JSON output (and hide/internalize fields) in one place, using `whenLoaded()` to include relations only when eager-loaded (no N+1, stable contract).
 - A **Service/scope** (`ReservationService` + `scopeOverlapping`) holds business rules (overlap, inactive room) in one reusable, testable place, so controllers only orchestrate: authorize -> validate -> call service -> persist -> return resource.
+
