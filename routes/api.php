@@ -20,6 +20,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::patch('rooms/{room}', [RoomController::class, 'update'])->middleware('ability:rooms:manage', 'can:manage-rooms');
     Route::delete('rooms/{room}', [RoomController::class, 'destroy'])->middleware('ability:rooms:manage', 'can:manage-rooms');
 
-    // Reservations: protected by policy checks in controller + sanctum auth.
-    Route::apiResource('reservations', ReservationController::class);
+    // Reservations: protected by policy checks in controller + sanctum auth/abilities.
+    Route::apiResource('reservations', ReservationController::class)
+        ->middlewareFor('index', 'ability:reservations:read,reservations:write,rooms:manage')
+        ->middlewareFor('show', 'ability:reservations:read,reservations:write,rooms:manage')
+        ->middlewareFor('store', 'ability:reservations:write,rooms:manage')
+        ->middlewareFor('update', 'ability:reservations:write,rooms:manage')
+        ->middlewareFor('destroy', 'ability:reservations:write,rooms:manage');
 });

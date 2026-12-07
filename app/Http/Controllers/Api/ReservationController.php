@@ -16,8 +16,6 @@ class ReservationController extends Controller
 {
     public function __construct(private readonly ReservationService $service)
     {
-        // Auto-register policy methods for this resource controller.
-        $this->authorizeResource(Reservation::class, 'reservation');
     }
 
     /**
@@ -25,6 +23,8 @@ class ReservationController extends Controller
      */
     public function index(Request $request): AnonymousResourceCollection
     {
+        $this->authorize('viewAny', Reservation::class);
+
         $perPage = min((int) $request->query('per_page', 15), 50);
 
         $query = Reservation::query()->with(['room', 'user']);
@@ -56,6 +56,8 @@ class ReservationController extends Controller
 
     public function store(StoreReservationRequest $request): JsonResponse
     {
+        $this->authorize('create', Reservation::class);
+
         $data = $request->validated();
         // Rule 8: user_id comes from the authenticated user, NEVER from the request body.
         $data['user_id'] = $request->user()->id;
@@ -72,6 +74,8 @@ class ReservationController extends Controller
 
     public function show(Reservation $reservation): ReservationResource
     {
+        $this->authorize('view', $reservation);
+
         $reservation->load(['room', 'user']);
 
         return new ReservationResource($reservation);
@@ -79,6 +83,8 @@ class ReservationController extends Controller
 
     public function update(UpdateReservationRequest $request, Reservation $reservation): ReservationResource
     {
+        $this->authorize('update', $reservation);
+
         $data = $request->validated();
         // Never allow changing ownership via request.
         unset($data['user_id']);
@@ -93,6 +99,8 @@ class ReservationController extends Controller
 
     public function destroy(Reservation $reservation): JsonResponse
     {
+        $this->authorize('delete', $reservation);
+
         $reservation->delete();
 
         return response()->json(null, 204);
