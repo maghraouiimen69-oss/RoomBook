@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Models\User;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,6 +21,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        // Gate for room administration (admins only).
+        // Used by routes via `can:manage-rooms` middleware.
+        Gate::define('manage-rooms', function (User $user): bool {
+            return $user->isAdmin();
+        });
     }
 }
