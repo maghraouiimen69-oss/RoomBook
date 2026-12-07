@@ -6,11 +6,13 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreReservationRequest;
 use App\Http\Requests\UpdateReservationRequest;
 use App\Http\Resources\ReservationResource;
+use App\Mail\ReservationConfirmed;
 use App\Models\Reservation;
 use App\Services\ReservationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\Mail;
 
 class ReservationController extends Controller
 {
@@ -66,6 +68,9 @@ class ReservationController extends Controller
 
         $reservation = Reservation::create($data);
         $reservation->load(['room', 'user']);
+
+        // Send confirmation email (queued via ShouldQueue on the mailable).
+        Mail::to($reservation->user->email)->queue(new ReservationConfirmed($reservation));
 
         return (new ReservationResource($reservation))
             ->response()

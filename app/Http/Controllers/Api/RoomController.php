@@ -10,6 +10,7 @@ use App\Models\Room;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Carbon;
 
 class RoomController extends Controller
 {
@@ -90,5 +91,66 @@ class RoomController extends Controller
         $room->delete();
 
         return response()->json(null, 204);
+    }
+
+    /**
+     * Return free time slots for a room on a given date.
+     * Working hours: 08:00 - 18:00 (local app time). Slots are the gaps between
+     * non-cancelled reservations.
+     */
+    public function availability(Request $request, Room $room): JsonResponse
+    {
+        $validated = $request->validate([
+            'date' => ['required', 'date_format:Y-m-d'],
+        ]);
+
+        $date = Carbon::parse($validated['date']);
+        $dayStart = $date->copy()->setTime(8, 0);
+        $dayEnd = $date->copy()->setTime(18, 0);
+
+        $reservations = $room->reservations()
+            ->where('status', '!=', \App\Enums\ReservationStatus::Cancelled->value)
+            ->where('start_at', '<', $dayEnd)
+            ->where('end_at', '>', $dayStart)
+            ->orderBy('start_at')
+            ->get(['start_at', 'end_at']);
+
+        $slots = [];
+        $cursor = $dayStart->copy();
+
+        foreach ($reservations as $reservation) {
+            $start = $reservation->start_at->greaterThan($dayStart) ? $reservation->start_at->copy() : $dayStart->copy();
+            $end = $reservation->end_at->lessThan($dayEnd) ? $reservation->end_at->copy() : $dayEnd->copy();
+
+            if ($start->greaterThan($cursor)) {
+                $slots[] = [
+                    'start_at' => $cursor->toDateTimeString(),
+                    'end_at' => $start->toDateTimeString(),
+                ];
+            }
+
+            if ($end->greaterThan($cursor)) {
+                $cursor = $end->copy();
+            }
+        }
+
+        if ($cursor->lessThan($dayEnd)) {
+            $slots[] = [
+                'start_at' => $cursor->toDateTimeString(),
+                'end_at' => $dayEnd->toDateTimeString(),
+            ];
+        }
+
+        return response()->json([
+            'data' => [
+                'room_id' => $room->id,
+                'date' => $date->toDateString(),
+                'working_hours' => [
+                    'start' => $dayStart->format('H:i'),
+                    'end' => $dayEnd->format('H:i'),
+                ],
+                'free_slots' => $slots,
+            ],
+        ]);
     }
 }

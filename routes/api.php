@@ -15,6 +15,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // Rooms: listing/show for any authenticated user; mutations admin-only.
     Route::get('rooms', [RoomController::class, 'index'])->middleware('ability:reservations:read,rooms:manage');
     Route::get('rooms/{room}', [RoomController::class, 'show'])->middleware('ability:reservations:read,rooms:manage');
+    Route::get('rooms/{room}/availability', [RoomController::class, 'availability'])->middleware('ability:reservations:read,rooms:manage');
     Route::post('rooms', [RoomController::class, 'store'])->middleware('ability:rooms:manage', 'can:manage-rooms');
     Route::put('rooms/{room}', [RoomController::class, 'update'])->middleware('ability:rooms:manage', 'can:manage-rooms');
     Route::patch('rooms/{room}', [RoomController::class, 'update'])->middleware('ability:rooms:manage', 'can:manage-rooms');

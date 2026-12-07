@@ -53,7 +53,7 @@ class RoomTest extends TestCase
         $this->deleteJson("/api/rooms/{$roomId}")
             ->assertNoContent();
 
-        $this->assertDatabaseMissing('rooms', ['id' => $roomId]);
+        $this->assertSoftDeleted('rooms', ['id' => $roomId]);
     }
 
     public function test_rooms_list_is_paginated_and_filterable(): void
@@ -105,3 +105,4 @@ class RoomTest extends TestCase
         $this->assertDatabaseHas('rooms', ['id' => $room->id]);
     }
 }
+
