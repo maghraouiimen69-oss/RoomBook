@@ -191,7 +191,7 @@
                             <option value="">Select room</option>
                         </select>
                     </label>
-                    <label>Status
+                    <label id="reservationStatusField">Status
                         <select id="reservationStatus">
                             <option value="pending">pending</option>
                             <option value="confirmed">confirmed</option>
@@ -213,7 +213,7 @@
                 <div class="row">
                     <button type="submit" class="btn primary" id="reservationSubmitBtn">Create reservation</button>
                     <button type="button" id="clearReservationForm" class="btn ghost">Clear form</button>
-                    <span class="muted">Your user ID comes from the token, not the form.</span>
+                    <span id="reservationFormNote" class="muted"></span>
                 </div>
             </form>
         </section>

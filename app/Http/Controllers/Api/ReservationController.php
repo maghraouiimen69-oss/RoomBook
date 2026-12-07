@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\ReservationStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreReservationRequest;
 use App\Http\Requests\UpdateReservationRequest;
@@ -63,6 +64,9 @@ class ReservationController extends Controller
         $data = $request->validated();
         // Rule 8: user_id comes from the authenticated user, NEVER from the request body.
         $data['user_id'] = $request->user()->id;
+        // Regular users can never self-confirm: status is not validated for them,
+        // so default it here (the DB column also defaults to pending).
+        $data['status'] ??= ReservationStatus::Pending;
 
         $this->service->ensureCanBeReserved($data);
 

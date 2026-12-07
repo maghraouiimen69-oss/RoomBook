@@ -18,14 +18,20 @@ class StoreReservationRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
+        $rules = [
             'room_id' => ['required', 'integer', 'exists:rooms,id'],
             'start_at' => ['required', 'date', 'after:now'],
             'end_at' => ['required', 'date', 'after:start_at'],
             'purpose' => ['required', 'string', 'max:255'],
-            // status is optional on create; defaults to pending in DB/model.
-            'status' => ['sometimes', 'string', Rule::enum(ReservationStatus::class)],
         ];
+
+        // Status is an admin-only field. For regular users it is simply ignored,
+        // so new reservations use the database default (pending).
+        if ($this->user()?->isAdmin()) {
+            $rules['status'] = ['sometimes', 'string', Rule::enum(ReservationStatus::class)];
+        }
+
+        return $rules;
     }
 
     public function messages(): array

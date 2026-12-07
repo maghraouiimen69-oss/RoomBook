@@ -134,6 +134,8 @@ function applyRoleUI() {
     $('adminRoomPanel').hidden = !admin;
     $('roomsActionHeader').hidden = !admin;
     $('reservationsUserHeader').hidden = !admin;
+    $('reservationStatusField').hidden = !admin;
+    $('reservationStatusField').closest('.grid').classList.toggle('single', !admin);
 
     $('roomsScopeNote').textContent = admin
         ? 'Admin mode: you can add, edit and delete rooms.'
@@ -142,6 +144,10 @@ function applyRoleUI() {
     $('reservationsScopeNote').textContent = admin
         ? 'Admin mode: showing reservations of every user.'
         : 'Showing only your own reservations.';
+
+    $('reservationFormNote').textContent = admin
+        ? 'Admins can set the reservation status.'
+        : 'New reservations start as pending and are confirmed by an admin.';
 }
 
 function saveSession(data) {
@@ -530,8 +536,12 @@ $('reservationForm').addEventListener('submit', async (event) => {
         start_at: toApiDateTime($('reservationStartAt').value),
         end_at: toApiDateTime($('reservationEndAt').value),
         purpose: $('reservationPurpose').value,
-        status: $('reservationStatus').value,
     };
+
+    // Status is an admin-only field; regular users never send it.
+    if (isAdmin()) {
+        payload.status = $('reservationStatus').value;
+    }
 
     try {
         if (id) {

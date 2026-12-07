@@ -18,15 +18,21 @@ class UpdateReservationRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
+        $rules = [
             'room_id' => ['sometimes', 'required', 'integer', 'exists:rooms,id'],
             // On update we still require start_at not in the past when it's being changed.
             'start_at' => ['sometimes', 'required', 'date', 'after:now'],
             // end_at must be after start_at; we also compare against the current value below.
             'end_at' => ['sometimes', 'required', 'date'],
             'purpose' => ['sometimes', 'required', 'string', 'max:255'],
-            'status' => ['sometimes', 'string', Rule::enum(ReservationStatus::class)],
         ];
+
+        // Status is an admin-only field. Regular users cannot change it.
+        if ($this->user()?->isAdmin()) {
+            $rules['status'] = ['sometimes', 'string', Rule::enum(ReservationStatus::class)];
+        }
+
+        return $rules;
     }
 
     public function withValidator($validator): void

@@ -111,6 +111,10 @@ main {
     grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+.grid.single {
+    grid-template-columns: minmax(0, 1fr);
+}
+
 .panel {
     background: #fcfcfd;
     border: 1px solid var(--line);

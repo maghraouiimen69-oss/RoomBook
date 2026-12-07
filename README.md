@@ -50,10 +50,11 @@ Features:
 - login / register / logout
 - rooms list and filters for everyone; create, edit, delete only for admins (separate admin panel)
 - reservations list and filters (users see their own, admins see all), create, edit, delete
+- reservation status is admin-only: users create `pending` reservations, admins confirm or cancel
 - room availability checker
 - JSON error messages from the API
 
-Role separation: a regular user never sees the room form or the room Edit/Delete buttons. The API also rejects those calls with `403`, so hiding the UI is only the first layer.
+Role separation: a regular user never sees the room form, the room Edit/Delete buttons, or the reservation Status field. The API also rejects room writes with `403` and ignores `status` from regular users, so hiding the UI is only the first layer.
 
 Demo logins: `admin@example.com` / `password` (admin) and `user@example.com` / `password` (regular user).
 
@@ -66,7 +67,7 @@ The pages are static files (`public/app.html`, `public/app.css`, `public/app.js`
 | Admin | admin@example.com   | password |
 | User  | user@example.com    | password |
 
-> The seeder creates 1 admin, 4 regular users, 10 active rooms, and 30 non-overlapping reservations.
+> The seeder creates 1 admin, 4 regular users, 10 active rooms with readable names (Main Auditorium, Computer Lab 1, Meeting Room 2, ...), and 30 non-overlapping reservations.
 
 ## Authentication (Sanctum personal access tokens)
 

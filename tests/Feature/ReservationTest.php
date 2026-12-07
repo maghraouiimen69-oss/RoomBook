@@ -128,6 +128,48 @@ class ReservationTest extends TestCase
         $this->assertDatabaseHas('reservations', ['id' => $reservation->id, 'user_id' => $owner->id]);
     }
 
+    public function test_regular_user_cannot_set_reservation_status(): void
+    {
+        $user = User::factory()->create();
+        $room = Room::factory()->active()->create();
+        Sanctum::actingAs($user, ['reservations:read', 'reservations:write']);
+
+        $create = $this->postJson('/api/reservations', [
+            'room_id' => $room->id,
+            'start_at' => now()->addDay()->setTime(14, 0)->toDateTimeString(),
+            'end_at' => now()->addDay()->setTime(16, 0)->toDateTimeString(),
+            'purpose' => 'Attempt to self-confirm',
+            'status' => ReservationStatus::Confirmed->value,
+        ]);
+
+        // The status field is ignored for regular users -> database default (pending).
+        $create->assertCreated()
+            ->assertJsonPath('data.status', ReservationStatus::Pending->value);
+
+        $this->putJson("/api/reservations/{$create->json('data.id')}", [
+            'status' => ReservationStatus::Cancelled->value,
+        ])->assertOk()
+            ->assertJsonPath('data.status', ReservationStatus::Pending->value);
+    }
+
+    public function test_admin_can_set_reservation_status(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $room = Room::factory()->active()->create();
+        Sanctum::actingAs($admin, ['reservations:read', 'reservations:write', 'rooms:manage']);
+
+        $create = $this->postJson('/api/reservations', [
+            'room_id' => $room->id,
+            'start_at' => now()->addDay()->setTime(17, 0)->toDateTimeString(),
+            'end_at' => now()->addDay()->setTime(18, 0)->toDateTimeString(),
+            'purpose' => 'Admin confirms directly',
+            'status' => ReservationStatus::Confirmed->value,
+        ]);
+
+        $create->assertCreated()
+            ->assertJsonPath('data.status', ReservationStatus::Confirmed->value);
+    }
+
     public function test_user_sees_only_own_reservations_admin_sees_all(): void
     {
         $userA = User::factory()->create();

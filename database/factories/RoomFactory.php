@@ -17,9 +17,10 @@ class RoomFactory extends Factory
     public function definition(): array
     {
         $equipments = ['projector', 'whiteboard', 'video conferencing', 'air conditioning', 'speakers', 'TV'];
+        $names = ['Conference Room', 'Computer Lab', 'Meeting Room', 'Study Room', 'Training Room', 'Seminar Room'];
 
         return [
-            'name' => 'Room ' . fake()->unique()->bothify('##?-??'),
+            'name' => fake()->randomElement($names) . ' ' . fake()->unique()->numberBetween(1, 999),
             'capacity' => fake()->numberBetween(4, 60),
             'location' => 'Building ' . fake()->randomElement(['A', 'B', 'C', 'D']) . ', Floor ' . fake()->numberBetween(0, 5),
             // Pick a random subset of equipment (or null sometimes)
